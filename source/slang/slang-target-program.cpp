@@ -16,8 +16,13 @@ TargetProgram::TargetProgram(ComponentType* componentType, TargetRequest* target
     : m_program(componentType), m_targetReq(targetReq)
 {
     m_entryPointResults.setCount(componentType->getEntryPointCount());
-    m_optionSet.overrideWith(m_program->getOptionSet());
+    // The target's options hold the session's defaults, and the component's own options (for
+    // example the link-time downstream arguments that linkWithOptions records) are the more
+    // specific layer, so they merge last. Downstream tools resolve a repeated flag last-wins, so
+    // merging same-tool downstream argument entries with the most specific level last makes the
+    // component's arguments take precedence over the session's.
     m_optionSet.inheritFrom(targetReq->getOptionSet());
+    m_optionSet.overrideWith(m_program->getOptionSet());
 }
 
 IArtifact* TargetProgram::_createWholeProgramResult(

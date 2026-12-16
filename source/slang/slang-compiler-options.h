@@ -144,6 +144,11 @@ struct CompilerOptionSet
     {
         if (auto v = options.tryGetValue(name))
         {
+            // Downstream argument entries are (tool, argument list) pairs that compose: an entry
+            // from another option-set level adds arguments for the same tool rather than replacing
+            // that tool's arguments, so only an exactly equal entry counts as a duplicate. Every
+            // other option is a (name, value) pair keyed by its first string alone.
+            bool composeEntries = name == CompilerOptionName::DownstreamArgs;
             for (auto element : value)
             {
                 Index index = v->findFirstIndex(
@@ -151,12 +156,15 @@ struct CompilerOptionSet
                     {
                         if (existingVal.kind == CompilerOptionValueKind::Int)
                             return existingVal.intValue == element.intValue;
+                        else if (composeEntries)
+                            return existingVal.stringValue == element.stringValue &&
+                                   existingVal.stringValue2 == element.stringValue2;
                         else
                             return existingVal.stringValue == element.stringValue;
                     });
                 if (index != -1)
                 {
-                    if (replaceDuplicate)
+                    if (replaceDuplicate && !composeEntries)
                     {
                         (*v)[index].intValue2 = element.intValue2;
                         (*v)[index].stringValue2 = element.stringValue2;
